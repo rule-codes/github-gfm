@@ -1,4 +1,5 @@
 public import ASCII
+public import Cardinal
 public import CommonMark
 
 extension GitHub.GFM.Strikethrough {
@@ -10,15 +11,15 @@ extension GitHub.GFM.Strikethrough {
 extension GitHub.GFM.Strikethrough.Delimiter {
     public var character: Byte { .ascii.tilde }
 
-    public func accepts(run count: Int) -> Bool {
+    public func accepts(run count: Cardinal) -> Bool {
         count <= 2
     }
 
-    public func pairs(opener: Int, closer: Int) -> Int? {
+    public func pairs(opener: Cardinal, closer: Cardinal) -> Cardinal? {
         opener == closer ? opener : nil
     }
 
-    public func node(_ content: [CommonMark.Inline], characters: Int) -> CommonMark.Inline {
+    public func node(_ content: [CommonMark.Inline], characters: Cardinal) -> CommonMark.Inline {
         .extension(GitHub.GFM.Strikethrough(content: content))
     }
 }
