@@ -6,36 +6,44 @@ extension GitHub.GFM {
 }
 
 extension GitHub.GFM.Autolink {
+    static func isLinked(_ text: String) -> Bool {
+        text.utf8.span.bytes { next($0, from: 0) != nil }
+    }
+
     static func inlines(_ text: String) -> [CommonMark.Inline]? {
-        let bytes = [Byte](utf8: text)
-        var result: [CommonMark.Inline] = []
-        var flushed = 0
-        var index = 0
-        func flush(to end: Int) {
-            if end > flushed {
-                result.append(.text(String(decoding: bytes[flushed..<end], as: UTF8.self)))
+        text.utf8.span.bytes { bytes in
+            var result: [CommonMark.Inline] = []
+            var start = 0
+            while let link = next(bytes, from: start) {
+                if link.range.lowerBound > start {
+                    result.append(.text(slice(text, start..<link.range.lowerBound)))
+                }
+                let content = slice(text, link.range)
+                result.append(.link(.init(destination: link.scheme + content, title: nil, content: [.text(content)])))
+                start = link.range.upperBound
             }
+            guard start > 0 else { return nil }
+            if start < bytes.count {
+                result.append(.text(slice(text, start..<bytes.count)))
+            }
+            return result
         }
-        while index < bytes.count {
+    }
+
+    static func next(_ bytes: borrowing Span<Byte>, from start: Int) -> (scheme: String, range: Range<Int>)? {
+        for index in start..<bytes.count {
             if let link = web(bytes, at: index) {
-                flush(to: index)
-                let text = String(decoding: bytes[index..<link.end], as: UTF8.self)
-                result.append(.link(.init(destination: link.scheme + text, title: nil, content: [.text(text)])))
-                index = link.end
-                flushed = index
-            } else if bytes[index] == .ascii.commercialAt, let range = email(bytes, at: index, from: flushed) {
-                flush(to: range.lowerBound)
-                let text = String(decoding: bytes[range], as: UTF8.self)
-                result.append(.link(.init(destination: "mailto:" + text, title: nil, content: [.text(text)])))
-                index = range.upperBound
-                flushed = index
-            } else {
-                index += 1
+                return (link.scheme, index..<link.end)
+            }
+            if bytes[index] == .ascii.commercialAt, let range = email(bytes, at: index, from: start) {
+                return ("mailto:", range)
             }
         }
-        guard !result.isEmpty else { return nil }
-        flush(to: bytes.count)
-        return result
+        return nil
+    }
+
+    static func slice(_ text: String, _ range: Range<Int>) -> String {
+        String(Substring(text.utf8.dropFirst(range.lowerBound).prefix(range.count)))
     }
 }
 
@@ -48,7 +56,7 @@ extension GitHub.GFM.Autolink {
         ASCII.Classification.isWhitespace(byte.bitPattern)
     }
 
-    static func starts(_ bytes: [Byte], at index: Int) -> Bool {
+    static func starts(_ bytes: borrowing Span<Byte>, at index: Int) -> Bool {
         guard index > 0 else { return true }
         switch bytes[index - 1] {
         case .ascii.asterisk, .ascii.underscore, .ascii.tilde, .ascii.leftParenthesis: return true
@@ -61,7 +69,7 @@ extension GitHub.GFM.Autolink {
     static let https = [Byte](utf8: "https://")
     static let ftp = [Byte](utf8: "ftp://")
 
-    static func has(_ bytes: [Byte], _ prefix: [Byte], at index: Int) -> Bool {
+    static func has(_ bytes: borrowing Span<Byte>, _ prefix: [Byte], at index: Int) -> Bool {
         guard index + prefix.count <= bytes.count else { return false }
         for offset in prefix.indices where bytes[index + offset] != prefix[offset] {
             return false
@@ -69,7 +77,7 @@ extension GitHub.GFM.Autolink {
         return true
     }
 
-    static func web(_ bytes: [Byte], at index: Int) -> (scheme: String, end: Int)? {
+    static func web(_ bytes: borrowing Span<Byte>, at index: Int) -> (scheme: String, end: Int)? {
         let scheme: String
         let host: Int
         switch bytes[index] {
@@ -102,7 +110,7 @@ extension GitHub.GFM.Autolink {
         return (scheme, end)
     }
 
-    static func domain(_ bytes: [Byte], from start: Int) -> Int? {
+    static func domain(_ bytes: borrowing Span<Byte>, from start: Int) -> Int? {
         var periods = 0
         var underscores = (last: false, previous: false)
         var index = start
@@ -122,7 +130,7 @@ extension GitHub.GFM.Autolink {
         return index
     }
 
-    static func trimmed(_ bytes: [Byte], _ range: Range<Int>) -> Int {
+    static func trimmed(_ bytes: borrowing Span<Byte>, _ range: Range<Int>) -> Int {
         var end = range.upperBound
         while end > range.lowerBound {
             let byte = bytes[end - 1]
@@ -157,7 +165,7 @@ extension GitHub.GFM.Autolink {
         return end
     }
 
-    static func email(_ bytes: [Byte], at index: Int, from floor: Int) -> Range<Int>? {
+    static func email(_ bytes: borrowing Span<Byte>, at index: Int, from floor: Int) -> Range<Int>? {
         var start = index
         while start > floor, isLocal(bytes[start - 1]) { start -= 1 }
         guard start < index else { return nil }

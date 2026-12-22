@@ -2,6 +2,7 @@ public import CommonMark
 
 extension GitHub.GFM {
     public static func autolinked(_ nodes: [CommonMark.Node]) -> [CommonMark.Node] {
+        guard nodes.contains(where: isRewritten) else { return nodes }
         var result: [CommonMark.Node] = []
         result.reserveCapacity(nodes.count)
         var open: [(index: Int, end: Int)] = []
@@ -83,6 +84,15 @@ extension GitHub.GFM {
 }
 
 extension GitHub.GFM {
+    static func isRewritten(_ node: CommonMark.Node) -> Bool {
+        switch node {
+        case .text(let text): Autolink.isLinked(text)
+        case .inline(let node): node is Strikethrough
+        case .block(let node): node is Table
+        default: false
+        }
+    }
+
     static func end(of node: CommonMark.Node) -> Int? {
         switch node {
         case .paragraph(let end), .heading(_, let end), .quote(let end), .list(_, _, let end), .item(let end),
