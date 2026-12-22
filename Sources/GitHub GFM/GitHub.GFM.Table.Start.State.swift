@@ -12,3 +12,6 @@ extension GitHub.GFM.Table.Start {
         }
     }
 }
+
+extension GitHub.GFM.Table.Start.State: Swift.Equatable {}
+extension GitHub.GFM.Table.Start.State: Swift.Hashable {}

@@ -1,3 +1,4 @@
+import ASCII
 import CommonMark
 import GitHub_GFM
 import Testing
@@ -34,6 +35,19 @@ struct `GitHub.GFM Tests` {
         #expect(Self.html("- foo\n\n  [ ] bar\n") == "<ul>\n<li>\n<p>foo</p>\n<p>[ ] bar</p>\n</li>\n</ul>\n")
         #expect(Self.html("[x] foo\n") == "<p>[x] foo</p>\n")
         #expect(Self.html("- [x]foo\n") == "<ul>\n<li>[x]foo</li>\n</ul>\n")
+    }
+
+    @Test
+    func `the plain text of a strikethrough is the text it strikes`() {
+        #expect(GitHub.GFM.Strikethrough(content: [.text("struck "), .emphasis([.text("out")])]).plainText == "struck out")
+    }
+
+    @Test
+    func `a task takes no further line`() {
+        var task = GitHub.GFM.Task(isChecked: true)
+        let line: [Byte] = [.ascii.x]
+        #expect(GitHub.GFM.Task.Start().read(line.span, into: &task) == .none)
+        #expect(task.isChecked)
     }
 
     @Test

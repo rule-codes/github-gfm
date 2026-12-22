@@ -36,3 +36,6 @@ extension GitHub.GFM.Task.Start {
         .extension(state)
     }
 }
+
+extension GitHub.GFM.Task.Start: Swift.Equatable {}
+extension GitHub.GFM.Task.Start: Swift.Hashable {}

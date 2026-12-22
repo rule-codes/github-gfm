@@ -45,7 +45,7 @@ extension GitHub.GFM.Table {
                 index += 2
                 isOpen = true
             } else if byte == .ascii.verticalLine {
-                cells.append(Array(trimmed(cell[...])))
+                cells.append(Array(trimmed(ArraySlice(cell))))
                 cell.removeAll(keepingCapacity: true)
                 index += 1
                 isOpen = false
@@ -56,7 +56,7 @@ extension GitHub.GFM.Table {
             }
         }
         if isOpen || cells.isEmpty {
-            cells.append(Array(trimmed(cell[...])))
+            cells.append(Array(trimmed(ArraySlice(cell))))
         }
         return cells
     }
@@ -65,7 +65,7 @@ extension GitHub.GFM.Table {
         guard line.indices.contains(where: { line[$0] == .ascii.verticalLine || line[$0] == .ascii.colon }) else { return nil }
         var result: [Alignment?] = []
         for cell in cells(line) {
-            var marker = cell[...]
+            var marker = ArraySlice(cell)
             let leading = marker.first == .ascii.colon
             let trailing = marker.count > 1 && marker.last == .ascii.colon
             if leading { marker = marker.dropFirst() }

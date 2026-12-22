@@ -23,3 +23,6 @@ extension GitHub.GFM.Strikethrough.Delimiter {
         .extension(GitHub.GFM.Strikethrough(content: content))
     }
 }
+
+extension GitHub.GFM.Strikethrough.Delimiter: Swift.Equatable {}
+extension GitHub.GFM.Strikethrough.Delimiter: Swift.Hashable {}
