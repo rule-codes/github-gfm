@@ -5,9 +5,9 @@ extension GitHub {
 }
 
 extension GitHub.GFM {
-    public static let starts: [any CommonMark.Parser.Start] = [Table.Start(), Task.Start()]
+    public static let starts: [any CommonMark.Extension.Start] = [Table.Start(), Task.Start()]
 
-    public static let delimiters: [any CommonMark.Parser.Delimiter] = [Strikethrough.Delimiter()]
+    public static let delimiters: [any CommonMark.Extension.Delimiter] = [Strikethrough.Delimiter()]
 
     public static var parser: CommonMark.Parser {
         var parser = CommonMark.Parser()

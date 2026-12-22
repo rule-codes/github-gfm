@@ -17,19 +17,27 @@ extension GitHub.GFM.Table {
         return bytes[start..<end]
     }
 
-    static func cells(_ line: ArraySlice<Byte>) -> [[Byte]] {
-        var row = trimmed(line)
-        if row.first == .ascii.verticalLine {
-            row = row.dropFirst()
+    static func row(_ line: Span<Byte>) -> Range<Int> {
+        var start = 0
+        var end = line.count
+        while start < end, isWhitespace(line[start]) { start += 1 }
+        while end > start, isWhitespace(line[end - 1]) { end -= 1 }
+        return start..<end
+    }
+
+    static func cells(_ line: Span<Byte>) -> [[Byte]] {
+        let row = row(line)
+        var index = row.lowerBound
+        if index < row.upperBound, line[index] == .ascii.verticalLine {
+            index += 1
         }
         var cells: [[Byte]] = []
         var cell: [Byte] = []
-        var index = row.startIndex
         var isOpen = false
-        while index < row.endIndex {
-            let byte = row[index]
-            if byte == .ascii.backslash, index + 1 < row.endIndex {
-                let next = row[index + 1]
+        while index < row.upperBound {
+            let byte = line[index]
+            if byte == .ascii.backslash, index + 1 < row.upperBound {
+                let next = line[index + 1]
                 if next != .ascii.verticalLine {
                     cell.append(byte)
                 }
@@ -53,11 +61,10 @@ extension GitHub.GFM.Table {
         return cells
     }
 
-    static func alignments(_ line: ArraySlice<Byte>) -> [Alignment?]? {
-        let row = trimmed(line)
-        guard row.contains(.ascii.verticalLine) || row.contains(.ascii.colon) else { return nil }
+    static func alignments(_ line: Span<Byte>) -> [Alignment?]? {
+        guard line.indices.contains(where: { line[$0] == .ascii.verticalLine || line[$0] == .ascii.colon }) else { return nil }
         var result: [Alignment?] = []
-        for cell in cells(row) {
+        for cell in cells(line) {
             var marker = cell[...]
             let leading = marker.first == .ascii.colon
             let trailing = marker.count > 1 && marker.last == .ascii.colon

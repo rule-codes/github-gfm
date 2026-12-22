@@ -3,7 +3,7 @@ public import Cardinal
 public import CommonMark
 
 extension GitHub.GFM.Strikethrough {
-    public struct Delimiter: CommonMark.Parser.Delimiter {
+    public struct Delimiter: CommonMark.Extension.Delimiter {
         public init() {}
     }
 }
