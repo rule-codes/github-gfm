@@ -18,6 +18,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ascii", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/commonmark", branch: "main"),
+        .package(url: "https://github.com/rule-codes/github", branch: "main"),
     ],
     targets: [
         .target(
@@ -26,6 +27,7 @@ let package = Package(
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "CommonMark", package: "commonmark"),
+                .product(name: "GitHub", package: "github"),
             ]
         ),
         .testTarget(
