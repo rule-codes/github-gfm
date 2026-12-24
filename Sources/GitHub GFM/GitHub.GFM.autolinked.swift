@@ -2,9 +2,21 @@ public import CommonMark
 
 extension GitHub.GFM {
     public static func autolinked(_ nodes: [CommonMark.Node]) -> [CommonMark.Node] {
-        guard nodes.contains(where: isRewritten) else { return nodes }
+        autolinked(CommonMark.Document(nodes), nil).nodes
+    }
+
+    public static func autolinked(_ inlines: [CommonMark.Inline]) -> [CommonMark.Inline] {
+        autolinked(CommonMark.Located(inlines), nil).value
+    }
+}
+
+extension GitHub.GFM {
+    static func autolinked(_ document: CommonMark.Document, _ source: Autolink.Source?) -> CommonMark.Document {
+        let nodes = document.nodes
+        guard nodes.contains(where: isRewritten) else { return document }
         var result: [CommonMark.Node] = []
         result.reserveCapacity(nodes.count)
+        var extents: [CommonMark.Extent] = []
         var open: [(index: Int, end: Int)] = []
         var linkEnds: [Int] = []
         for index in nodes.indices {
@@ -16,30 +28,24 @@ extension GitHub.GFM {
                 linkEnds.removeLast()
             }
             let node = nodes[index]
+            var extent = index < document.extents.count ? document.extents[index] : nil
             switch node {
             case .text(let text) where linkEnds.isEmpty:
-                guard let inlines = Autolink.inlines(text) else {
-                    result.append(node)
+                if let parts = Autolink.parts(text) {
+                    append(parts, extent, source, to: &result, &extents)
                     continue
                 }
-                for inline in inlines {
-                    switch inline {
-                    case .link(let link):
-                        let opened = result.count
-                        result.append(.link(destination: link.destination, title: nil, end: 0))
-                        result.append(.text(link.content.plainText))
-                        result[opened] = closed(result[opened], at: result.count)
-
-                    default:
-                        result.append(.text(inline.plainText))
-                    }
-                }
+                result.append(node)
 
             case .inline(let strikethrough as Strikethrough) where linkEnds.isEmpty:
-                result.append(.inline(Strikethrough(content: autolinked(strikethrough.content))))
+                let content = autolinked(CommonMark.Located(strikethrough.content, extents: extent?.children ?? []), source)
+                result.append(.inline(Strikethrough(content: content.value)))
+                extent?.children = content.extents
 
             case .block(let table as Table):
-                result.append(.block(table.autolinked))
+                let linked = table.autolinked(extent?.children ?? [], source)
+                result.append(.block(linked.value))
+                extent?.children = linked.extents
 
             default:
                 if let end = end(of: node) {
@@ -51,33 +57,70 @@ extension GitHub.GFM {
                 }
                 result.append(node)
             }
+            if let extent { extents.append(extent) }
         }
         while let last = open.popLast() {
             result[last.index] = closed(result[last.index], at: result.count)
         }
-        return result
+        return CommonMark.Document(result, extents: extents, lines: document.lines)
     }
 
-    public static func autolinked(_ inlines: [CommonMark.Inline]) -> [CommonMark.Inline] {
-        var result: [CommonMark.Inline] = []
-        result.reserveCapacity(inlines.count)
-        for inline in inlines {
+    static func append(
+        _ parts: [Autolink.Part],
+        _ text: CommonMark.Extent?,
+        _ source: Autolink.Source?,
+        to nodes: inout [CommonMark.Node],
+        _ extents: inout [CommonMark.Extent]
+    ) {
+        for part in parts {
+            let extent = text.flatMap { source?.extent(of: part, in: $0) }
+            if let destination = part.destination {
+                nodes.append(.link(destination: destination, title: nil, end: nodes.count + 2))
+                if let extent { extents.append(CommonMark.Extent(extent.range)) }
+            }
+            nodes.append(.text(part.text))
+            if let extent { extents.append(CommonMark.Extent(extent.range)) }
+        }
+    }
+
+    static func autolinked(
+        _ inlines: CommonMark.Located<[CommonMark.Inline]>,
+        _ source: Autolink.Source?
+    ) -> CommonMark.Located<[CommonMark.Inline]> {
+        var result = CommonMark.Located<[CommonMark.Inline]>([])
+        result.value.reserveCapacity(inlines.value.count)
+        for index in inlines.value.indices {
+            let inline = inlines.value[index]
+            var extent = index < inlines.extents.count ? inlines.extents[index] : nil
+            func content(_ content: [CommonMark.Inline]) -> [CommonMark.Inline] {
+                let linked = autolinked(CommonMark.Located(content, extents: extent?.children ?? []), source)
+                extent?.children = linked.extents
+                return linked.value
+            }
             switch inline {
             case .text(let text):
-                result.append(contentsOf: Autolink.inlines(text) ?? [inline])
+                if let parts = Autolink.parts(text) {
+                    for part in parts {
+                        result.value.append(part.inline)
+                        if let extent = extent.flatMap({ source?.extent(of: part, in: $0) }) { result.extents.append(extent) }
+                    }
+                    continue
+                }
+                result.value.append(inline)
 
-            case .emphasis(let content):
-                result.append(.emphasis(autolinked(content)))
+            case .emphasis(let inner):
+                result.value.append(.emphasis(content(inner)))
 
-            case .strong(let content):
-                result.append(.strong(autolinked(content)))
+            case .strong(let inner):
+                result.value.append(.strong(content(inner)))
 
             case .extension(let strikethrough as Strikethrough):
-                result.append(.extension(Strikethrough(content: autolinked(strikethrough.content))))
+                result.value.append(.extension(Strikethrough(content: content(strikethrough.content))))
 
             default:
-                result.append(inline)
+                result.value.append(inline)
             }
+            if let extent { result.extents.append(extent) }
         }
         return result
     }

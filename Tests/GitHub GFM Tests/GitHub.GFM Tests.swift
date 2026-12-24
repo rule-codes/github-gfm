@@ -46,7 +46,7 @@ struct `GitHub.GFM Tests` {
     func `a task takes no further line`() {
         var task = GitHub.GFM.Task(isChecked: true)
         let line: [Byte] = [.ascii.x]
-        #expect(GitHub.GFM.Task.Start().read(line.span, into: &task) == .none)
+        #expect(GitHub.GFM.Task.Start().read(CommonMark.Extension.Line(line.span), into: &task) == .none)
         #expect(task.isChecked)
     }
 

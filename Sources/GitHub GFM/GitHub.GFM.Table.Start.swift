@@ -1,4 +1,3 @@
-public import ASCII
 public import CommonMark
 
 extension GitHub.GFM.Table {
@@ -9,13 +8,13 @@ extension GitHub.GFM.Table {
 
 extension GitHub.GFM.Table.Start {
     public func open(
-        _ line: Span<Byte>,
-        after paragraph: Span<Byte>,
+        _ line: CommonMark.Extension.Line,
+        after paragraph: CommonMark.Extension.Line,
         in place: CommonMark.Extension.Place
     ) -> CommonMark.Extension.Match<State>? {
-        guard !paragraph.isEmpty, let alignments = GitHub.GFM.Table.alignments(line) else { return nil }
-        let head = GitHub.GFM.Table.cells(paragraph)
-        guard head.count == alignments.count else { return nil }
+        guard !paragraph.bytes.isEmpty, let alignments = GitHub.GFM.Table.alignments(line) else { return nil }
+        let head = State.Row(paragraph)
+        guard head.cells.count == alignments.count else { return nil }
         return CommonMark.Extension.Match(
             state: State(alignments: alignments, head: head),
             content: .text,
@@ -23,27 +22,24 @@ extension GitHub.GFM.Table.Start {
         )
     }
 
-    public func read(_ line: Span<Byte>, into state: inout State) -> CommonMark.Extension.Content {
-        state.rows.append(GitHub.GFM.Table.cells(line))
+    public func read(_ line: CommonMark.Extension.Line, into state: inout State) -> CommonMark.Extension.Content {
+        state.rows.append(State.Row(line))
         return .text
     }
 
     public func finish(
         _ state: State,
-        blocks: [CommonMark.Block],
-        inlines: (String) -> [CommonMark.Inline]
-    ) -> CommonMark.Block {
-        func row(_ cells: [[Byte]]) -> GitHub.GFM.Table.Row {
-            var result: [[CommonMark.Inline]] = []
-            result.reserveCapacity(state.alignments.count)
-            for index in state.alignments.indices {
-                result.append(index < cells.count ? inlines(String(decoding: cells[index], as: UTF8.self)) : [])
-            }
-            return GitHub.GFM.Table.Row(cells: result)
+        blocks: CommonMark.Located<[CommonMark.Block]>,
+        inlines: (CommonMark.Extension.Passage) -> CommonMark.Located<[CommonMark.Inline]>
+    ) -> CommonMark.Located<CommonMark.Block> {
+        var extents: [CommonMark.Extent] = []
+        func row(_ row: State.Row) -> GitHub.GFM.Table.Row {
+            let located = row.located(columns: state.alignments.count, inlines: inlines)
+            if let extent = located.extent { extents.append(extent) }
+            return located.row
         }
-        return .extension(
-            GitHub.GFM.Table(alignments: state.alignments, head: row(state.head), rows: state.rows.map(row))
-        )
+        let table = GitHub.GFM.Table(alignments: state.alignments, head: row(state.head), rows: state.rows.map(row))
+        return CommonMark.Located(.extension(table), extents: extents)
     }
 }
 

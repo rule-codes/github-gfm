@@ -8,12 +8,12 @@
     extension Allocations {
         static let head = [Byte](utf8: "a")
         static let row = [Byte](utf8: ":-")
-        static let table = GitHub.GFM.Table.Start().open(row.span, after: head.span, in: .document)!.state
+        static let table = GitHub.GFM.Table.Start().open(CommonMark.Extension.Line(row.span), after: CommonMark.Extension.Line(head.span), in: .document)!.state
 
         @Test
         func `GitHub.GFM.Table.Start.open(_:after:in:) makes no allocation at a line that is no delimiter row`() {
             Self.record("GitHub.GFM.Table.Start.open(_:after:in:)", expected: 0) {
-                Benchmark.consume(GitHub.GFM.Table.Start().open(Self.head.span, after: Self.head.span, in: .document))
+                Benchmark.consume(GitHub.GFM.Table.Start().open(CommonMark.Extension.Line(Self.head.span), after: CommonMark.Extension.Line(Self.head.span), in: .document))
             }
         }
 
@@ -22,7 +22,7 @@
         func `GitHub.GFM.Table.Start.read(_:into:) keeps the row`() {
             Self.record("GitHub.GFM.Table.Start.read(_:into:)", expected: 3) {
                 var table = Self.table
-                Benchmark.consume(GitHub.GFM.Table.Start().read(Self.head.span, into: &table))
+                Benchmark.consume(GitHub.GFM.Table.Start().read(CommonMark.Extension.Line(Self.head.span), into: &table))
             }
         }
 
@@ -30,7 +30,7 @@
         @Test
         func `GitHub.GFM.Table.Start.finish(_:blocks:inlines:) gives the table`() {
             Self.record("GitHub.GFM.Table.Start.finish(_:blocks:inlines:)", expected: 2) {
-                Benchmark.consume(GitHub.GFM.Table.Start().finish(Self.table, blocks: [], inlines: { _ in [] }))
+                Benchmark.consume(GitHub.GFM.Table.Start().finish(Self.table, blocks: CommonMark.Located([]), inlines: { _ in CommonMark.Located([]) }))
             }
         }
     }

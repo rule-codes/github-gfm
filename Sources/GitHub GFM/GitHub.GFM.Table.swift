@@ -15,10 +15,24 @@ extension GitHub.GFM {
 }
 
 extension GitHub.GFM.Table {
-    var autolinked: Self {
-        func row(_ row: Row) -> Row {
-            Row(cells: row.cells.map(GitHub.GFM.autolinked))
+    func autolinked(_ extents: [CommonMark.Extent], _ source: GitHub.GFM.Autolink.Source?) -> CommonMark.Located<Self> {
+        var extents = extents
+        func row(_ row: Row, _ index: Int) -> Row {
+            var row = row
+            for cell in row.cells.indices {
+                let isLocated = index < extents.count && cell < extents[index].children.count
+                let children = isLocated ? extents[index].children[cell].children : []
+                let linked = GitHub.GFM.autolinked(CommonMark.Located(row.cells[cell], extents: children), source)
+                row.cells[cell] = linked.value
+                if isLocated { extents[index].children[cell].children = linked.extents }
+            }
+            return row
         }
-        return Self(alignments: alignments, head: row(head), rows: rows.map(row))
+        var table = self
+        table.head = row(head, 0)
+        for index in rows.indices {
+            table.rows[index] = row(rows[index], index + 1)
+        }
+        return CommonMark.Located(table, extents: extents)
     }
 }

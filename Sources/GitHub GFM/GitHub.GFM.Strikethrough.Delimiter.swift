@@ -19,8 +19,11 @@ extension GitHub.GFM.Strikethrough.Delimiter {
         opener == closer ? opener : nil
     }
 
-    public func node(_ content: [CommonMark.Inline], characters: Cardinal) -> CommonMark.Inline {
-        .extension(GitHub.GFM.Strikethrough(content: content))
+    public func node(
+        _ content: CommonMark.Located<[CommonMark.Inline]>,
+        characters: Cardinal
+    ) -> CommonMark.Located<CommonMark.Inline> {
+        CommonMark.Located(.extension(GitHub.GFM.Strikethrough(content: content.value)), extents: content.extents)
     }
 }
 

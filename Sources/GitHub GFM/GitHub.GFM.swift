@@ -19,4 +19,8 @@ extension GitHub.GFM {
     public static func document(_ markdown: String, parser: CommonMark.Parser = parser) -> CommonMark.Document {
         CommonMark.Document(autolinked(parser.parse(markdown)))
     }
+
+    public static func located(_ markdown: String, parser: CommonMark.Parser = parser) -> CommonMark.Document {
+        autolinked(parser.located(markdown), Autolink.Source(markdown: markdown, parser: parser))
+    }
 }

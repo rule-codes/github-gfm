@@ -11,7 +11,7 @@
         @Test
         func `GitHub.GFM.Task.Start.open(_:after:in:) makes no allocation`() {
             Self.record("GitHub.GFM.Task.Start.open(_:after:in:)", expected: 0) {
-                Benchmark.consume(GitHub.GFM.Task.Start().open(Self.box.span, after: Self.box.span, in: .item(isEmpty: true)))
+                Benchmark.consume(GitHub.GFM.Task.Start().open(CommonMark.Extension.Line(Self.box.span), after: CommonMark.Extension.Line(Self.box.span), in: .item(isEmpty: true)))
             }
         }
 
@@ -19,7 +19,7 @@
         func `GitHub.GFM.Task.Start.read(_:into:) makes no allocation`() {
             Self.record("GitHub.GFM.Task.Start.read(_:into:)", expected: 0) {
                 var task = GitHub.GFM.Task(isChecked: true)
-                Benchmark.consume(GitHub.GFM.Task.Start().read(Self.box.span, into: &task))
+                Benchmark.consume(GitHub.GFM.Task.Start().read(CommonMark.Extension.Line(Self.box.span), into: &task))
             }
         }
 
@@ -28,7 +28,7 @@
         func `GitHub.GFM.Task.Start.finish(_:blocks:inlines:) gives the task`() {
             Self.record("GitHub.GFM.Task.Start.finish(_:blocks:inlines:)", expected: 1) {
                 Benchmark.consume(
-                    GitHub.GFM.Task.Start().finish(GitHub.GFM.Task(isChecked: true), blocks: [], inlines: { _ in [] })
+                    GitHub.GFM.Task.Start().finish(GitHub.GFM.Task(isChecked: true), blocks: CommonMark.Located([]), inlines: { _ in CommonMark.Located([]) })
                 )
             }
         }

@@ -19,6 +19,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/commonmark", branch: "main"),
         .package(url: "https://github.com/rule-codes/github", branch: "main"),
+        .package(url: "https://github.com/rule-codes/text", branch: "main"),
     ],
     targets: [
         .target(
@@ -36,6 +37,7 @@ let package = Package(
                 .target(name: "GitHub GFM"),
                 .product(name: "ASCII", package: "ascii"),
                 .product(name: "CommonMark", package: "commonmark"),
+                .product(name: "Text", package: "text"),
             ]
         ),
     ],

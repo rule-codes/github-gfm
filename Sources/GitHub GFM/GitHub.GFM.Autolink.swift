@@ -10,21 +10,22 @@ extension GitHub.GFM.Autolink {
         text.utf8.span.bytes { next($0, from: 0) != nil }
     }
 
-    static func inlines(_ text: String) -> [CommonMark.Inline]? {
+    static func parts(_ text: String) -> [Part]? {
         text.utf8.span.bytes { bytes in
-            var result: [CommonMark.Inline] = []
+            var result: [Part] = []
             var start = 0
             while let link = next(bytes, from: start) {
                 if link.range.lowerBound > start {
-                    result.append(.text(slice(text, start..<link.range.lowerBound)))
+                    let range = start..<link.range.lowerBound
+                    result.append(Part(range: range, text: slice(text, range)))
                 }
                 let content = slice(text, link.range)
-                result.append(.link(.init(destination: link.scheme + content, title: nil, content: [.text(content)])))
+                result.append(Part(range: link.range, text: content, destination: link.scheme + content))
                 start = link.range.upperBound
             }
             guard start > 0 else { return nil }
             if start < bytes.count {
-                result.append(.text(slice(text, start..<bytes.count)))
+                result.append(Part(range: start..<bytes.count, text: slice(text, start..<bytes.count)))
             }
             return result
         }
