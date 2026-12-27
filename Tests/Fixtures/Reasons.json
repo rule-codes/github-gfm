@@ -1,0 +1,23 @@
+[
+  {
+    "place": "Sources/GitHub GFM/GitHub.GFM.autolinked.swift GitHub.GFM.autolinked unrun",
+    "digest": "b1560fb034bf74a4",
+    "claim": "unreachable",
+    "reason": "Document.init(_:extents:lines:) gives nothing only where the number of extents is neither 0 nor that of the nodes. A document has one extent for each node or none, by that same initializer. autolinked(_:_:) appends one extent beside each node where the document has extents, and append(_:_:_:to:_:) does so for each node of a link: a source is there whenever extents are, since only located(_:parser:) hands over a document with extents and it hands over its source. The initializer still answers an optional.",
+    "writer": 9617
+  },
+  {
+    "place": "Sources/GitHub GFM/GitHub.GFM.autolinked.swift GitHub.GFM.closed unrun",
+    "digest": "a10bdc60935b3801",
+    "claim": "unreachable",
+    "reason": "close(_:in:) is the only caller, with an index that autolinked(_:_:) keeps in open. It keeps one only where end(of:) gives an end, which is for the nine containers named above this case, and it appends that same node at that index. The switch over Node needs an answer for the other cases.",
+    "writer": 9617
+  },
+  {
+    "place": "Sources/GitHub GFM/GitHub.GFM.autolinked.swift close index",
+    "digest": "c5363f35db34a8aa-9b44d2d0006fad66",
+    "claim": "safe",
+    "reason": "The condition on this line, nodes.indices.contains(index), holds for the index that is read and written here, and nothing between it and the index changes the nodes.",
+    "writer": 9617
+  }
+]
