@@ -59,12 +59,12 @@ extension GitHub.GFM.Table {
                 continue
             }
             if bytes[index + 1] == .ascii.verticalLine {
-                cell.append(start..<index, of: line)
+                if let part = line.part(start..<index) { cell.append(part) }
                 start = index + 1
             }
             index += 2
         }
-        cell.append(start..<range.upperBound, of: line)
+        if let part = line.part(start..<range.upperBound) { cell.append(part) }
         return cell
     }
 

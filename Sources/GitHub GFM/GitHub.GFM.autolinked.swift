@@ -62,7 +62,7 @@ extension GitHub.GFM {
         while let last = open.popLast() {
             result[last.index] = closed(result[last.index], at: result.count)
         }
-        return CommonMark.Document(result, extents: extents, lines: document.lines)
+        return CommonMark.Document(result, extents: extents, lines: document.lines) ?? CommonMark.Document(result)
     }
 
     static func append(
