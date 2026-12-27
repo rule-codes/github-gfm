@@ -85,4 +85,11 @@ struct `GitHub.GFM Tests` {
     func `an underscore in the last two segments of a domain is no autolink`() {
         #expect(Self.html("www.a_b.org www.a_b.c.org\n") == "<p>www.a_b.org <a href=\"http://www.a_b.c.org\">www.a_b.c.org</a></p>\n")
     }
+
+    @Test
+    func `inlines on their own are autolinked`() {
+        let linked = GitHub.GFM.autolinked([CommonMark.Inline.text("see www.a.org")])
+        #expect(linked.count == 2)
+        #expect(linked != [.text("see www.a.org")])
+    }
 }
