@@ -148,8 +148,7 @@ extension GitHub.GFM {
     }
 
     static func close(_ index: Int, in nodes: inout [CommonMark.Node]) {
-        guard index >= 0, index < nodes.count else { return }
-        nodes[index] = closed(nodes[index], at: nodes.count)
+        if nodes.indices.contains(index) { nodes[index] = closed(nodes[index], at: nodes.count) }
     }
 
     static func closed(_ node: CommonMark.Node, at end: Int) -> CommonMark.Node {
