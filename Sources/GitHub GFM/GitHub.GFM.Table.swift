@@ -1,5 +1,4 @@
 public import CommonMark
-import Standard_Library_Extensions
 
 extension GitHub.GFM {
     public struct Table: CommonMark.Block.Extension {
@@ -20,9 +19,9 @@ extension GitHub.GFM.Table {
         var extents = extents
         func row(_ row: Row, _ index: Int) -> Row {
             var row = row
-            var cells = extents.element(at: index)?.children ?? []
+            var cells = index >= 0 && index < extents.count ? extents[index].children : []
             for cell in row.cells.indices {
-                let children = cells.element(at: cell)?.children ?? []
+                let children = cell < cells.count ? cells[cell].children : []
                 let linked = GitHub.GFM.autolinked(CommonMark.Located(row.cells[cell], extents: children), source)
                 row.cells[cell] = linked.value
                 if cell < cells.count { cells[cell].children = linked.extents }
