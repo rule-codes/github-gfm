@@ -1,5 +1,7 @@
 import ASCII
 import CommonMark
+import Standard_Library_Extensions
+import Standard_Library_Extensions_Span
 
 extension GitHub.GFM {
     enum Autolink {}
@@ -15,8 +17,9 @@ extension GitHub.GFM.Autolink {
             var result: [Part] = []
             var start = 0
             while let link = next(bytes, from: start) {
-                if link.range.lowerBound > start {
-                    let range = start..<link.range.lowerBound
+                let end = link.range.lowerBound
+                if end > start {
+                    let range = start..<end
                     result.append(Part(range: range, text: slice(text, range)))
                 }
                 let content = slice(text, link.range)
@@ -32,19 +35,21 @@ extension GitHub.GFM.Autolink {
     }
 
     static func next(_ bytes: borrowing Span<Byte>, from start: Int) -> (scheme: String, range: Range<Int>)? {
-        for index in start..<bytes.count {
+        var index = start
+        while let byte = bytes.element(at: index) {
             if let link = web(bytes, at: index) {
-                return (link.scheme, index..<link.end)
+                return (link.scheme, Range(from: index, upTo: link.end))
             }
-            if bytes[index] == .ascii.commercialAt, let range = email(bytes, at: index, from: start) {
+            if byte == .ascii.commercialAt, let range = email(bytes, at: index, from: start) {
                 return ("mailto:", range)
             }
+            index &+= 1
         }
         return nil
     }
 
     static func slice(_ text: String, _ range: Range<Int>) -> String {
-        String(Substring(text.utf8.dropFirst(range.lowerBound).prefix(range.count)))
+        String(Substring(text.utf8.dropFirst(max(0, range.lowerBound)).prefix(range.count)))
     }
 }
 
@@ -58,10 +63,10 @@ extension GitHub.GFM.Autolink {
     }
 
     static func starts(_ bytes: borrowing Span<Byte>, at index: Int) -> Bool {
-        guard index > 0 else { return true }
-        switch bytes[index - 1] {
+        guard let byte = bytes.element(at: index &- 1) else { return true }
+        switch byte {
         case .ascii.asterisk, .ascii.underscore, .ascii.tilde, .ascii.leftParenthesis: return true
-        default: return isSpace(bytes[index - 1])
+        default: return isSpace(byte)
         }
     }
 
@@ -71,8 +76,7 @@ extension GitHub.GFM.Autolink {
     static let ftp = [Byte](utf8: "ftp://")
 
     static func has(_ bytes: borrowing Span<Byte>, _ prefix: [Byte], at index: Int) -> Bool {
-        guard index + prefix.count <= bytes.count else { return false }
-        for offset in prefix.indices where bytes[index + offset] != prefix[offset] {
+        for offset in prefix.indices where bytes.element(at: index &+ offset) != prefix[offset] {
             return false
         }
         return true
@@ -81,32 +85,32 @@ extension GitHub.GFM.Autolink {
     static func web(_ bytes: borrowing Span<Byte>, at index: Int) -> (scheme: String, end: Int)? {
         let scheme: String
         let host: Int
-        switch bytes[index] {
+        switch bytes.element(at: index) {
         case .ascii.w where has(bytes, www, at: index):
             scheme = "http://"
             host = index
 
         case .ascii.h where has(bytes, http, at: index):
             scheme = ""
-            host = index + 7
+            host = index &+ 7
 
         case .ascii.h where has(bytes, https, at: index):
             scheme = ""
-            host = index + 8
+            host = index &+ 8
 
         case .ascii.f where has(bytes, ftp, at: index):
             scheme = ""
-            host = index + 6
+            host = index &+ 6
 
         default:
             return nil
         }
         guard starts(bytes, at: index), let domain = domain(bytes, from: host) else { return nil }
         var end = domain
-        while end < bytes.count, !isSpace(bytes[end]), bytes[end] != .ascii.lessThanSign {
-            end += 1
+        while let byte = bytes.element(at: end), !isSpace(byte), byte != .ascii.lessThanSign {
+            end &+= 1
         }
-        end = trimmed(bytes, index..<end)
+        end = trimmed(bytes, Range(from: index, upTo: end))
         guard end > host else { return nil }
         return (scheme, end)
     }
@@ -115,8 +119,7 @@ extension GitHub.GFM.Autolink {
         var periods = 0
         var underscores = (last: false, previous: false)
         var index = start
-        while index < bytes.count {
-            let byte = bytes[index]
+        while let byte = bytes.element(at: index) {
             if byte == .ascii.period {
                 periods += 1
                 underscores = (false, underscores.last)
@@ -125,67 +128,64 @@ extension GitHub.GFM.Autolink {
             } else if !(isAlphanumeric(byte) || byte == .ascii.hyphen || byte.bitPattern >= 0x80) {
                 break
             }
-            index += 1
+            index &+= 1
         }
-        guard index > start, periods > 0, !underscores.last, !underscores.previous else { return nil }
+        guard periods > 0, !underscores.last, !underscores.previous else { return nil }
         return index
     }
 
     static func trimmed(_ bytes: borrowing Span<Byte>, _ range: Range<Int>) -> Int {
         var end = range.upperBound
-        while end > range.lowerBound {
-            let byte = bytes[end - 1]
-            switch byte {
-            case .ascii.questionMark, .ascii.exclamationMark, .ascii.period, .ascii.comma, .ascii.colon,
-                .ascii.asterisk, .ascii.underscore, .ascii.tilde:
-                end -= 1
-
-            case .ascii.semicolon:
-                var start = end - 1
-                while start > range.lowerBound, isAlphanumeric(bytes[start - 1]) { start -= 1 }
-                if start < end - 1, start > range.lowerBound, bytes[start - 1] == .ascii.ampersand {
-                    end = start - 1
-                } else {
-                    end -= 1
-                }
-
-            case .ascii.rightParenthesis:
-                var opening = 0
-                var closing = 0
-                for index in range.lowerBound..<end {
-                    if bytes[index] == .ascii.leftParenthesis { opening += 1 }
-                    if bytes[index] == .ascii.rightParenthesis { closing += 1 }
-                }
-                guard closing > opening else { return end }
-                end -= 1
-
-            default:
-                return end
-            }
-        }
+        while let shorter = shortened(bytes, Range(from: range.lowerBound, upTo: end)) { end = shorter }
         return end
+    }
+
+    static func shortened(_ bytes: borrowing Span<Byte>, _ range: Range<Int>) -> Int? {
+        let last = range.upperBound &- 1
+        switch bytes.element(at: last) {
+        case .ascii.questionMark, .ascii.exclamationMark, .ascii.period, .ascii.comma, .ascii.colon,
+            .ascii.asterisk, .ascii.underscore, .ascii.tilde:
+            return last
+
+        case .ascii.semicolon:
+            var start = last
+            while let byte = bytes.element(at: start &- 1), isAlphanumeric(byte) { start &-= 1 }
+            let isEntity = start < last && bytes.element(at: start &- 1) == .ascii.ampersand
+            return isEntity ? start &- 1 : last
+
+        case .ascii.rightParenthesis:
+            var opening = 0
+            var closing = 0
+            for index in range {
+                if bytes.element(at: index) == .ascii.leftParenthesis { opening += 1 }
+                if bytes.element(at: index) == .ascii.rightParenthesis { closing += 1 }
+            }
+            return closing > opening ? last : nil
+
+        default:
+            return nil
+        }
     }
 
     static func email(_ bytes: borrowing Span<Byte>, at index: Int, from floor: Int) -> Range<Int>? {
         var start = index
-        while start > floor, isLocal(bytes[start - 1]) { start -= 1 }
+        while start > floor, let byte = bytes.element(at: start &- 1), isLocal(byte) { start -= 1 }
         guard start < index else { return nil }
-        var end = index + 1
+        var end = index &+ 1
         var periods = 0
-        while end < bytes.count {
-            let byte = bytes[end]
+        while let byte = bytes.element(at: end) {
             if byte == .ascii.period {
-                guard end + 1 < bytes.count, isDomain(bytes[end + 1]) else { break }
+                guard let next = bytes.element(at: end &+ 1), isDomain(next) else { break }
                 periods += 1
             } else if !isDomain(byte) {
                 break
             }
-            end += 1
+            end &+= 1
         }
-        guard end > index + 1, periods > 0 else { return nil }
-        let last = bytes[end - 1]
+        guard periods > 0 else { return nil }
+        let last = bytes.element(at: end &- 1)
         guard last != .ascii.hyphen, last != .ascii.underscore else { return nil }
-        return start..<end
+        return Range(from: start, upTo: end)
     }
 
     static func isLocal(_ byte: Byte) -> Bool {

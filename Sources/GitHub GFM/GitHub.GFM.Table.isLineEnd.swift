@@ -1,5 +1,7 @@
 import ASCII
 import CommonMark
+import Standard_Library_Extensions
+import Standard_Library_Extensions_Span
 
 extension GitHub.GFM.Table {
     static func isLineEnd(_ byte: Byte) -> Bool {
@@ -13,9 +15,9 @@ extension GitHub.GFM.Table {
     static func trimmed(_ line: Span<Byte>, _ range: Range<Int>) -> Range<Int> {
         var start = range.lowerBound
         var end = range.upperBound
-        while start < end, isWhitespace(line[start]) { start += 1 }
-        while end > start, isWhitespace(line[end - 1]) { end -= 1 }
-        return start..<end
+        while start < end, let byte = line.element(at: start), isWhitespace(byte) { start += 1 }
+        while end > start, let byte = line.element(at: end &- 1), isWhitespace(byte) { end -= 1 }
+        return Range(from: start, upTo: end)
     }
 
     static func row(_ line: Span<Byte>) -> Range<Int> {
@@ -26,24 +28,24 @@ extension GitHub.GFM.Table {
         let bytes = line.bytes
         let row = row(bytes)
         var index = row.lowerBound
-        if index < row.upperBound, bytes[index] == .ascii.verticalLine {
-            index += 1
+        if index < row.upperBound, bytes.element(at: index) == .ascii.verticalLine {
+            index &+= 1
         }
         var cells: [CommonMark.Extension.Passage] = []
         var start = index
-        while index < row.upperBound {
-            if bytes[index] == .ascii.backslash {
-                index = min(index + 2, row.upperBound)
-            } else if bytes[index] == .ascii.verticalLine {
-                cells.append(cell(line, trimmed(bytes, start..<index)))
-                index += 1
+        while index < row.upperBound, let byte = bytes.element(at: index) {
+            if byte == .ascii.backslash {
+                index = min(index &+ 2, row.upperBound)
+            } else if byte == .ascii.verticalLine {
+                cells.append(cell(line, trimmed(bytes, Range(from: start, upTo: index))))
+                index &+= 1
                 start = index
             } else {
-                index += 1
+                index &+= 1
             }
         }
         if start < row.upperBound || cells.isEmpty {
-            cells.append(cell(line, trimmed(bytes, start..<row.upperBound)))
+            cells.append(cell(line, trimmed(bytes, Range(from: start, upTo: row.upperBound))))
         }
         return cells
     }
@@ -54,22 +56,25 @@ extension GitHub.GFM.Table {
         var start = range.lowerBound
         var index = start
         while index < range.upperBound {
-            guard bytes[index] == .ascii.backslash, index + 1 < range.upperBound else {
-                index += 1
+            guard bytes.element(at: index) == .ascii.backslash, index &+ 1 < range.upperBound else {
+                index &+= 1
                 continue
             }
-            if bytes[index + 1] == .ascii.verticalLine {
-                if let part = line.part(start..<index) { cell.append(part) }
-                start = index + 1
+            if bytes.element(at: index &+ 1) == .ascii.verticalLine {
+                if let part = line.part(Range(from: start, upTo: index)) { cell.append(part) }
+                start = index &+ 1
             }
-            index += 2
+            index &+= 2
         }
-        if let part = line.part(start..<range.upperBound) { cell.append(part) }
+        if let part = line.part(Range(from: start, upTo: range.upperBound)) { cell.append(part) }
         return cell
     }
 
     static func hasMarker(_ bytes: Span<Byte>) -> Bool {
-        bytes.indices.contains { bytes[$0] == .ascii.verticalLine || bytes[$0] == .ascii.colon }
+        for index in bytes.indices where bytes[index] == .ascii.verticalLine || bytes[index] == .ascii.colon {
+            return true
+        }
+        return false
     }
 
     static func alignments(_ line: CommonMark.Extension.Line) -> [Alignment?]? {

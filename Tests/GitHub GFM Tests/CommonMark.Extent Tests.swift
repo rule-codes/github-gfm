@@ -1,6 +1,7 @@
 import CommonMark
 import GitHub_GFM
 import Testing
+import Text
 
 @Suite
 struct `CommonMark.Extent Tests` {
@@ -59,5 +60,35 @@ struct `CommonMark.Extent Tests` {
         #expect(Self.texts(link.children, source) == ["www.c.org"])
         let cell = try #require(extents.last?.children.first?.children.first)
         #expect(Self.texts(cell.children, source) == ["www.d.org"])
+    }
+
+    @Test
+    func `a link in text whose range lies outside the source takes that range`() throws {
+        struct Outside: CommonMark.Extension.Start {
+            let table: CommonMark.Located<CommonMark.Block>
+
+            func open(
+                _ line: CommonMark.Extension.Line,
+                after paragraph: CommonMark.Extension.Line,
+                in place: CommonMark.Extension.Place
+            ) -> CommonMark.Extension.Match<Bool>? { .init(state: true, content: .none) }
+
+            func read(_ line: CommonMark.Extension.Line, into state: inout Bool) -> CommonMark.Extension.Content { .none }
+
+            func finish(
+                _ state: Bool,
+                blocks: CommonMark.Located<[CommonMark.Block]>,
+                inlines: (CommonMark.Extension.Passage) -> CommonMark.Located<[CommonMark.Inline]>
+            ) -> CommonMark.Located<CommonMark.Block> { table }
+        }
+        let range = try Text.Range(start: 90, end: 97)
+        let row = GitHub.GFM.Table.Row(cells: [[.text("www.a.b")], [.text("www.c.d")]])
+        let cell = CommonMark.Extent(range, children: [CommonMark.Extent(range)])
+        let block = CommonMark.Block.extension(GitHub.GFM.Table(alignments: [nil, nil], head: row, rows: [row]))
+        var parser = GitHub.GFM.parser
+        parser.starts = [Outside(table: CommonMark.Located(block, extents: [CommonMark.Extent(range, children: [cell])]))]
+        let document = GitHub.GFM.located("a", parser: parser)
+        let rows = try #require(document.extents.first).children
+        #expect(rows == [CommonMark.Extent(range, children: [CommonMark.Extent(range, children: [CommonMark.Extent(range, children: [CommonMark.Extent(range)])])])])
     }
 }

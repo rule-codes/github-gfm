@@ -21,7 +21,7 @@ extension GitHub.GFM {
         var linkEnds: [Int] = []
         for index in nodes.indices {
             while let last = open.last, last.end <= index {
-                result[last.index] = closed(result[last.index], at: result.count)
+                close(last.index, in: &result)
                 open.removeLast()
             }
             while let last = linkEnds.last, last <= index {
@@ -60,7 +60,7 @@ extension GitHub.GFM {
             if let extent { extents.append(extent) }
         }
         while let last = open.popLast() {
-            result[last.index] = closed(result[last.index], at: result.count)
+            close(last.index, in: &result)
         }
         return CommonMark.Document(result, extents: extents, lines: document.lines) ?? CommonMark.Document(result)
     }
@@ -145,6 +145,11 @@ extension GitHub.GFM {
         default:
             nil
         }
+    }
+
+    static func close(_ index: Int, in nodes: inout [CommonMark.Node]) {
+        guard index >= 0, index < nodes.count else { return }
+        nodes[index] = closed(nodes[index], at: nodes.count)
     }
 
     static func closed(_ node: CommonMark.Node, at end: Int) -> CommonMark.Node {

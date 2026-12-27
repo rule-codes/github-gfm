@@ -19,6 +19,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/commonmark", branch: "main"),
         .package(url: "https://github.com/rule-codes/github-publications", branch: "main"),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
         .package(url: "https://github.com/rule-codes/text", branch: "main"),
     ],
     targets: [
@@ -29,6 +30,8 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "CommonMark", package: "commonmark"),
                 .product(name: "GitHub", package: "github-publications"),
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
+                .product(name: "Standard Library Extensions Span", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
