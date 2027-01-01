@@ -26,6 +26,7 @@ extension Specification.Document {
         let fence = String(repeating: "`", count: 32)
         var examples: [Example] = []
         var section: Substring = ""
+        var applied: String?
         var markdown = ""
         var html = ""
         var part: Part = .prose
@@ -34,6 +35,7 @@ extension Specification.Document {
             case .prose:
                 if line.hasPrefix(fence + " example") {
                     part = .markdown
+                    applied = line.dropFirst(fence.count + " example".count).split(separator: " ").first.map(String.init)
                 } else if line.hasPrefix("#") {
                     section = line.drop { $0 == "#" || $0 == " " }
                 }
@@ -47,7 +49,9 @@ extension Specification.Document {
 
             case .html:
                 if line == fence {
-                    examples.append(.init(number: examples.count + 1, section: String(section), markdown: markdown, html: html))
+                    examples.append(
+                        .init(number: examples.count + 1, section: String(section), markdown: markdown, html: html, applied: applied)
+                    )
                     markdown = ""
                     html = ""
                     part = .prose

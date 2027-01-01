@@ -139,13 +139,13 @@ extension HTML {
         output += "</tr>\n"
     }
 
-    static func write(_ inlines: [CommonMark.Inline], into output: inout String) {
+    static func write(_ inlines: [CommonMark.Inline], isStrong: Bool = false, into output: inout String) {
         for inline in inlines {
-            write(inline, into: &output)
+            write(inline, isStrong: isStrong, into: &output)
         }
     }
 
-    static func write(_ inline: CommonMark.Inline, into output: inout String) {
+    static func write(_ inline: CommonMark.Inline, isStrong: Bool, into output: inout String) {
         switch inline {
         case .text(let text):
             output += escape(text)
@@ -159,9 +159,9 @@ extension HTML {
             output += "</em>"
 
         case .strong(let content):
-            output += "<strong>"
-            write(content, into: &output)
-            output += "</strong>"
+            output += isStrong ? "" : "<strong>"
+            write(content, isStrong: true, into: &output)
+            output += isStrong ? "" : "</strong>"
 
         case .link(let link):
             output += "<a href=\"" + escape(href: link.destination) + "\""

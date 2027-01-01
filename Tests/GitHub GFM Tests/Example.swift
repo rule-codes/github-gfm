@@ -5,6 +5,7 @@ struct Example: Sendable, CustomTestStringConvertible {
     let section: String
     let markdown: String
     let html: String
+    var applied: String?
 
     var testDescription: String { "\(number) \(section)" }
 }

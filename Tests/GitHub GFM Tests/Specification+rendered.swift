@@ -3,7 +3,19 @@ import GitHub_GFM
 
 extension Specification {
     static func rendered(_ example: Example) -> String {
-        let html = HTML.serialized(GitHub.GFM.document(example.markdown).blocks)
-        return example.section.hasPrefix("Disallowed Raw HTML") ? GitHub.GFM.filtered(html: html) : html
+        switch example.applied {
+        case "autolink":
+            HTML.serialized(GitHub.GFM.document(example.markdown).blocks)
+
+        case "tagfilter":
+            GitHub.GFM.filtered(html: plain(example))
+
+        default:
+            plain(example)
+        }
+    }
+
+    private static func plain(_ example: Example) -> String {
+        HTML.serialized(CommonMark.Document(GitHub.GFM.parser.parse(example.markdown)).blocks)
     }
 }
