@@ -12,12 +12,5 @@
     "claim": "unreachable",
     "reason": "close(_:in:) is the only caller, with an index that autolinked(_:_:) keeps in open. It keeps one only where end(of:) gives an end, which is for the nine containers named above this case, and it appends that same node at that index. The switch over Node needs an answer for the other cases.",
     "writer": 9617
-  },
-  {
-    "place": "Sources/GitHub GFM/GitHub.GFM.autolinked.swift close index",
-    "digest": "c5363f35db34a8aa-9b44d2d0006fad66",
-    "claim": "safe",
-    "reason": "The condition on this line, nodes.indices.contains(index), holds for the index that is read and written here, and nothing between it and the index changes the nodes.",
-    "writer": 9617
   }
 ]
