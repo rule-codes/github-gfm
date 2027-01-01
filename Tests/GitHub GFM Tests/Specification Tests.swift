@@ -6,14 +6,14 @@ import Testing
 struct `Specification Tests` {
     @Test(arguments: Specification.examples)
     func `renders the example of GFM 0.29`(_ example: Example) {
-        #expect(HTML.serialized(GitHub.GFM.document(example.markdown).blocks) == example.html)
+        #expect(Specification.rendered(example) == example.html)
     }
 
     @Test
     func `every example of GFM 0.29 renders as given, or is listed as a difference`() async throws {
         let examples = Specification.Document.examples(of: try await Specification.Document.text())
         var differences: Set<Int> = []
-        for example in examples where HTML.serialized(GitHub.GFM.document(example.markdown).blocks) != example.html {
+        for example in examples where Specification.rendered(example) != example.html {
             differences.insert(example.number)
         }
         let listed = Specification.differences.values.flatMap { $0 }
